@@ -34,8 +34,9 @@ import com.fluxbox.app.core.AdBlock
 import com.fluxbox.app.core.IntentUrl
 import com.fluxbox.app.core.MediaCollector
 import com.fluxbox.app.core.SearchEngine
+import com.fluxbox.app.core.TabData
+import com.fluxbox.app.core.TabState
 import com.fluxbox.app.core.desktopUserAgent
-import org.json.JSONArray
 import java.io.ByteArrayInputStream
 
 enum class PageError { NETWORK, SSL }
@@ -132,15 +133,16 @@ class Tabs(private val activity: Activity, private val host: BrowserHost) {
         }
 
     init {
-        val saved = runCatching { JSONArray(prefs.getString("tabs", "[]")) }.getOrNull()
-        for (i in 0 until (saved?.length() ?: 0)) list += Tab(nextId++, saved!!.getString(i))
+        for (saved in TabState.decode(prefs.getString("tabs", null))) {
+            list += Tab(nextId++, saved.url, saved.title)
+        }
         if (list.isEmpty()) list += Tab(nextId++, "")
         index = prefs.getInt("index", 0).coerceIn(0, list.lastIndex)
     }
 
     fun save() {
         prefs.edit()
-            .putString("tabs", JSONArray(list.map { it.url }).toString())
+            .putString("tabs", TabState.encode(list.map { TabData(it.url, it.title) }))
             .putInt("index", index)
             .apply()
     }

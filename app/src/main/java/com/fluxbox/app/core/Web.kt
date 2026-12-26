@@ -78,6 +78,146 @@ class MediaCollector {
     fun snapshot(): List<String> = synchronized(lock) { items.toList() }
 }
 
+data class TabData(val url: String, val title: String)
+
+object TabState {
+    fun encode(tabs: List<TabData>): String =
+        tabs.joinToString(separator = ",", prefix = "[", postfix = "]") { tab ->
+            "{\"url\":${quote(tab.url)},\"title\":${quote(tab.title)}}"
+        }
+
+    fun decode(raw: String?): List<TabData> {
+        val text = raw?.trim().orEmpty()
+        if (text.isEmpty()) return emptyList()
+        return runCatching { Parser(text).read() }.getOrDefault(emptyList())
+    }
+
+    private fun quote(value: String): String = buildString {
+        append('"')
+        for (c in value) {
+            when (c) {
+                '"' -> append("\\\"")
+                '\\' -> append("\\\\")
+                '\n' -> append("\\n")
+                '\r' -> append("\\r")
+                '\t' -> append("\\t")
+                else -> if (c < ' ') append("\\u%04x".format(c.code)) else append(c)
+            }
+        }
+        append('"')
+    }
+
+    private class Parser(private val src: String) {
+        private var pos = 0
+
+        fun read(): List<TabData> {
+            skip()
+            expect('[')
+            val result = mutableListOf<TabData>()
+            skip()
+            if (peek() == ']') {
+                pos++
+                return finish(result)
+            }
+            while (true) {
+                skip()
+                result += when (peek()) {
+                    '"' -> TabData(string(), "")
+                    '{' -> obj()
+                    else -> throw IllegalArgumentException()
+                }
+                skip()
+                when (peek()) {
+                    ',' -> pos++
+                    ']' -> {
+                        pos++
+                        return finish(result)
+                    }
+                    else -> throw IllegalArgumentException()
+                }
+            }
+        }
+
+        private fun finish(result: List<TabData>): List<TabData> {
+            skip()
+            if (pos != src.length) throw IllegalArgumentException()
+            return result
+        }
+
+        private fun obj(): TabData {
+            expect('{')
+            var url = ""
+            var title = ""
+            skip()
+            if (peek() == '}') {
+                pos++
+                return TabData(url, title)
+            }
+            while (true) {
+                skip()
+                val key = string()
+                skip()
+                expect(':')
+                skip()
+                val value = string()
+                when (key) {
+                    "url" -> url = value
+                    "title" -> title = value
+                }
+                skip()
+                when (peek()) {
+                    ',' -> pos++
+                    '}' -> {
+                        pos++
+                        return TabData(url, title)
+                    }
+                    else -> throw IllegalArgumentException()
+                }
+            }
+        }
+
+        private fun string(): String {
+            expect('"')
+            val out = StringBuilder()
+            while (true) {
+                if (pos >= src.length) throw IllegalArgumentException()
+                when (val c = src[pos++]) {
+                    '"' -> return out.toString()
+                    '\\' -> {
+                        if (pos >= src.length) throw IllegalArgumentException()
+                        when (val e = src[pos++]) {
+                            '"', '\\', '/' -> out.append(e)
+                            'b' -> out.append('\b')
+                            'f' -> out.append('\u000C')
+                            'n' -> out.append('\n')
+                            'r' -> out.append('\r')
+                            't' -> out.append('\t')
+                            'u' -> {
+                                if (pos + 4 > src.length) throw IllegalArgumentException()
+                                out.append(src.substring(pos, pos + 4).toInt(16).toChar())
+                                pos += 4
+                            }
+                            else -> throw IllegalArgumentException()
+                        }
+                    }
+                    else -> out.append(c)
+                }
+            }
+        }
+
+        private fun expect(c: Char) {
+            if (peek() != c) throw IllegalArgumentException()
+            pos++
+        }
+
+        private fun peek(): Char = if (pos < src.length) src[pos] else '\u0000'
+
+        private fun skip() {
+            while (pos < src.length && src[pos].isWhitespace()) pos++
+        }
+    }
+}
+
 object IntentUrl {
     private const val KEY = "S.browser_fallback_url="
 

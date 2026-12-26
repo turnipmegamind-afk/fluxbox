@@ -87,6 +87,20 @@ class WebTest {
         assertEquals(0, collector.count())
     }
 
+    @Test fun savesTabTitlesWithUrlsAndReadsLegacyList() {
+        val tabs = listOf(
+            TabData("https://a.example/x?q=1", "Judul \"A\" / \\ baris\nbaru"),
+            TabData("https://b.example", "Emoji 😀"),
+        )
+        assertEquals(tabs, TabState.decode(TabState.encode(tabs)))
+        assertEquals(
+            listOf(TabData("https://a.example", ""), TabData("https://b.example/x", "")),
+            TabState.decode("[\"https://a.example\",\"https:\\/\\/b.example\\/x\"]"),
+        )
+        assertEquals(emptyList<TabData>(), TabState.decode(null))
+        assertEquals(emptyList<TabData>(), TabState.decode("bukan json"))
+    }
+
     @Test fun buildsDesktopUserAgent() {
         val mobile = "Mozilla/5.0 (Linux; Android 14; Pixel; wv) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36"
         assertEquals(
