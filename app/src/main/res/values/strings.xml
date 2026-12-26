@@ -88,6 +88,7 @@
     <string name="error_disk_full">Penyimpanan penuh. Kosongkan ruang lalu coba lagi.</string>
     <string name="error_storage">File tidak bisa ditulis. Periksa folder unduhan.</string>
     <string name="error_http_client">Server menolak (HTTP %1$d). Periksa tautan, Referer, atau Cookie.</string>
+    <string name="error_server_changed">Server terus mengubah file. Unduhan dihentikan.</string>
     <string name="error_http_server">Server bermasalah (HTTP %1$d). Coba lagi nanti.</string>
     <string name="error_checksum">SHA-256 tidak cocok. File dibuang.</string>
     <string name="error_unknown">Unduhan gagal</string>

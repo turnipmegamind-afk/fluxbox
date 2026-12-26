@@ -84,4 +84,24 @@ class CoreLogicTest {
         assertEquals("1.5 MB", Format.bytes(1_572_864, Locale.US))
         assertEquals("1:01:05", Format.duration(3665))
     }
+
+    @Test fun remoteChangePolicyRetriesTwiceThenFallsBackToSingleStream() {
+        val policy = RemoteChangePolicy()
+        assertEquals(RemoteChangeAction.RETRY_FROM_ZERO, policy.onRemoteChanged())
+        assertTrue(!policy.singleStream)
+        assertEquals(RemoteChangeAction.RETRY_FROM_ZERO, policy.onRemoteChanged())
+        assertTrue(!policy.singleStream)
+        assertEquals(RemoteChangeAction.SINGLE_STREAM, policy.onRemoteChanged())
+        assertTrue(policy.singleStream)
+        assertEquals(RemoteChangeAction.FAIL, policy.onRemoteChanged())
+    }
+
+    @Test fun remoteChangePolicyResetClearsQuotaAndFallback() {
+        val policy = RemoteChangePolicy()
+        repeat(3) { policy.onRemoteChanged() }
+        assertTrue(policy.singleStream)
+        policy.reset()
+        assertTrue(!policy.singleStream)
+        assertEquals(RemoteChangeAction.RETRY_FROM_ZERO, policy.onRemoteChanged())
+    }
 }

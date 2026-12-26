@@ -9,6 +9,8 @@ import com.fluxbox.app.core.DownloadStatus
 import com.fluxbox.app.core.HeaderParser
 import com.fluxbox.app.core.HttpStatusException
 import com.fluxbox.app.core.RateLimiter
+import com.fluxbox.app.core.RemoteChangeAction
+import com.fluxbox.app.core.RemoteChangePolicy
 import com.fluxbox.app.core.RemoteChangedException
 import com.fluxbox.app.core.ResumeState
 import com.fluxbox.app.core.StorageException
@@ -30,6 +32,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -63,6 +66,7 @@ class Coordinator @Inject constructor(
     private val ticks = MutableStateFlow(0)
     private val globalLimiter = RateLimiter(0)
     private val reconciled = scope.launch { dao.requeueInterrupted() }
+    private val remoteChanges = ConcurrentHashMap<Long, RemoteChangePolicy>()
 
     private val _speeds = MutableStateFlow<Map<Long, Long>>(emptyMap())
     val speeds: StateFlow<Map<Long, Long>> = _speeds.asStateFlow()
@@ -128,12 +132,36 @@ class Coordinator @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (e: RemoteChangedException) {
-            // Data lama dibuang, lalu masuk antrean lagi dari awal.
-            dao.clearSegments(id)
-            files.partFile(id).delete()
-            dao.move(id, DownloadStatus.RUNNING, DownloadStatus.QUEUED)
+            val policy = remoteChanges.computeIfAbsent(id) { RemoteChangePolicy() }
+            when (policy.onRemoteChanged()) {
+                RemoteChangeAction.RETRY_FROM_ZERO, RemoteChangeAction.SINGLE_STREAM -> {
+                    // Data lama dibuang, lalu masuk antrean lagi dari awal.
+                    dao.clearSegments(id)
+                    files.partFile(id).delete()
+                    dao.move(id, DownloadStatus.RUNNING, DownloadStatus.QUEUED)
+                }
+                RemoteChangeAction.FAIL -> {
+                    remoteChanges.remove(id)
+                    dao.clearSegments(id)
+                    files.partFile(id).delete()
+                    dao.move(
+                        id, DownloadStatus.RUNNING, DownloadStatus.FAILED,
+                        context.getString(R.string.error_server_changed),
+                    )
+                }
+            }
         } catch (e: Exception) {
-            dao.move(id, DownloadStatus.RUNNING, DownloadStatus.FAILED, describe(e))
+            val policy = remoteChanges.remove(id)
+            if (policy?.singleStream == true) {
+                dao.clearSegments(id)
+                files.partFile(id).delete()
+                dao.move(
+                    id, DownloadStatus.RUNNING, DownloadStatus.FAILED,
+                    context.getString(R.string.error_server_changed),
+                )
+            } else {
+                dao.move(id, DownloadStatus.RUNNING, DownloadStatus.FAILED, describe(e))
+            }
         }
     }
 
@@ -141,7 +169,8 @@ class Coordinator @Inject constructor(
         val download = dao.get(id) ?: return
         val headers = dao.headers(id).associate { it.name to it.value }
         val part = files.partFile(id)
-        val info = engine.probe(download.url, headers)
+        val probed = engine.probe(download.url, headers)
+        val info = if (remoteChanges[id]?.singleStream == true) probed.copy(acceptsRanges = false) else probed
 
         val name = if (download.userNamed || download.total >= 0) download.fileName
         else HeaderParser.fileName(info.disposition, info.finalUrl, info.mime)
@@ -183,6 +212,7 @@ class Coordinator @Inject constructor(
         }
         val tree = settingsRepository.settings.first().treeUri
         val exported = files.export(part, name, info.mime, tree)
+        remoteChanges.remove(id)
         dao.complete(id, System.currentTimeMillis(), exported.uri, exported.fileName, sha, size)
     }
 
@@ -259,6 +289,7 @@ class Coordinator @Inject constructor(
         val download = dao.get(id)
         if (deleteFile) download?.outputUri?.let(files::delete)
         files.partFile(id).delete()
+        remoteChanges.remove(id)
         dao.delete(id)
         ticks.update { it + 1 }
     }
