@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="icon_background">#0F0D20</color>
+    <color name="icon_background">#17202A</color>
     <style name="Theme.Fluxbox" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">#FBFCFC</item>
     </style>
