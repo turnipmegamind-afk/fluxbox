@@ -6,6 +6,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -27,6 +28,7 @@ private class FakeServer(
     val failuresLeft = AtomicInteger(0)
     var cutAfter = -1
     var status: Int? = null
+    var finalUrl: String? = null
 
     override fun newCall(url: String, headers: Map<String, String>) = object : HttpCall {
         override fun cancel() = Unit
@@ -47,7 +49,7 @@ private class FakeServer(
         }
 
         private fun respond(code: Int, body: ByteArray, h: Map<String, String>) =
-            HttpResponse(code, url, object : FilterInputStream(ByteArrayInputStream(body)) {}, h::get)
+            HttpResponse(code, finalUrl ?: url, object : FilterInputStream(ByteArrayInputStream(body)) {}, h::get)
     }
 }
 
@@ -148,5 +150,25 @@ class DownloadEngineTest {
     @Test fun computesSha256() {
         val file = tmp.newFile().apply { writeText("abc") }
         assertEquals("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", DownloadEngine.sha256(file))
+    }
+
+    @Test fun stripsCredentialsOnHttpsToHttpDowngradeOfSameHost() = runBlocking {
+        val server = FakeServer(data).apply { finalUrl = "http://x/f" }
+        val engine = engine(server)
+        val headers = mapOf(
+            "Cookie" to "sid=rahasia",
+            "Authorization" to "Bearer token",
+            "Referer" to "https://x/page",
+        )
+        val info = engine.probe("https://x/f", headers)
+        assertEquals("http://x/f", info.finalUrl)
+        val file = File(tmp.root, "downgrade.part")
+        engine.download(info, headers, file, engine.plan(null, info, 4, file))
+        assertArrayEquals(data, file.readBytes())
+        server.requests.drop(1).forEach {
+            assertNull(it["Cookie"])
+            assertNull(it["Authorization"])
+        }
+        assertEquals("https://x/page", server.requests.last()["Referer"])
     }
 }

@@ -61,8 +61,12 @@ class OkHttpTransport(
             .addNetworkInterceptor { chain ->
                 val request = chain.request()
                 val origin = request.tag(HttpUrl::class.java)
-                // Cookie milik host asal tidak boleh bocor lewat redirect.
-                val safe = if (origin != null && origin.host != request.url.host) {
+                // Cookie milik host asal tidak boleh bocor lewat redirect atau turun ke http.
+                val insecure = origin != null && (
+                    origin.host != request.url.host ||
+                        (origin.scheme == "https" && request.url.scheme != "https")
+                    )
+                val safe = if (insecure) {
                     request.newBuilder().removeHeader("Cookie").removeHeader("Authorization").build()
                 } else request
                 chain.proceed(safe)

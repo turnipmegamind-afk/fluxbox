@@ -25,8 +25,8 @@ data class RemoteInfo(
     val lastModified: String?,
     val disposition: String?,
     val mime: String?,
-    /** Host finalUrl berbeda dari host URL asli, jadi kredensial tidak boleh ikut. */
-    val crossHost: Boolean = false,
+    /** Host berbeda atau skema turun dari https ke http, jadi kredensial tidak boleh ikut. */
+    val stripCredentials: Boolean = false,
 ) {
     /** Validator untuk If-Range. ETag lemah tidak boleh dipakai. */
     val validator: String? get() = etag?.takeUnless { it.startsWith("W/") } ?: lastModified
@@ -63,7 +63,7 @@ class DownloadEngine(
                 lastModified = response.header("Last-Modified"),
                 disposition = response.header("Content-Disposition"),
                 mime = response.header("Content-Type")?.substringBefore(';')?.trim(),
-                crossHost = !sameHost(url, response.finalUrl),
+                stripCredentials = shouldStripCredentials(url, response.finalUrl),
             )
         }
     }
@@ -92,7 +92,7 @@ class DownloadEngine(
         limiters: List<RateLimiter> = emptyList(),
         onCheckpoint: suspend (List<Segment>) -> Unit = {},
     ) {
-        val segmentHeaders = if (info.crossHost) {
+        val segmentHeaders = if (info.stripCredentials) {
             headers.filterKeys { it.lowercase() !in CREDENTIAL_HEADERS }
         } else headers
         val progress = AtomicLongArray(segments.size)
@@ -253,10 +253,15 @@ class DownloadEngine(
         private const val BUFFER = 64 * 1024
         private val CREDENTIAL_HEADERS = setOf("cookie", "authorization")
 
-        private fun sameHost(a: String, b: String): Boolean =
+        private fun shouldStripCredentials(origin: String, finalUrl: String): Boolean =
             runCatching {
-                URI(a).host?.equals(URI(b).host, ignoreCase = true) == true
-            }.getOrDefault(false)
+                val a = URI(origin)
+                val b = URI(finalUrl)
+                val sameHost = a.host != null && a.host.equals(b.host, ignoreCase = true)
+                val downgraded = a.scheme.equals("https", ignoreCase = true) &&
+                    !b.scheme.equals("https", ignoreCase = true)
+                !sameHost || downgraded
+            }.getOrDefault(true)
 
         fun sha256(file: File): String {
             val digest = MessageDigest.getInstance("SHA-256")
