@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">IDM</string>
+    <string name="app_name">Fluxbox</string>
     <string name="title_downloads">Unduhan</string>
     <string name="add_link">Tambah tautan</string>
     <string name="search">Cari</string>
@@ -25,7 +25,7 @@
     <string name="sort_name">Nama</string>
     <string name="sort_size">Ukuran</string>
     <string name="empty_title">Belum ada unduhan</string>
-    <string name="empty_body">Tekan Tambah tautan, atau bagikan tautan dari browser ke IDM.</string>
+    <string name="empty_body">Tekan Tambah tautan, atau bagikan tautan dari browser ke Fluxbox.</string>
     <string name="empty_filtered_title">Tidak ada yang cocok</string>
     <string name="empty_filtered_body">Ubah kata pencarian, tab, atau jenis file.</string>
     <string name="clipboard_title">Ada tautan di clipboard</string>
@@ -94,6 +94,32 @@
     <string name="no_app_for_file">Tidak ada aplikasi yang bisa membuka file ini</string>
     <string name="file_missing">File tidak bisa diakses lagi</string>
     <string name="shortcut_add">Tambah URL</string>
+    <string name="browser_open">Buka browser</string>
+    <string name="browser_forward">Maju</string>
+    <string name="browser_reload">Muat ulang</string>
+    <string name="browser_menu">Menu browser</string>
+    <string name="browser_address_hint">Cari atau ketik alamat</string>
+    <string name="browser_new_tab">Tab baru</string>
+    <string name="browser_close_tab">Tutup tab</string>
+    <string name="browser_home">Ke halaman awal</string>
+    <string name="browser_bookmarks">Bookmark</string>
+    <string name="browser_history">Riwayat</string>
+    <string name="browser_add_bookmark">Tambah bookmark</string>
+    <string name="browser_remove_bookmark">Hapus bookmark</string>
+    <string name="browser_no_bookmarks">Belum ada bookmark. Buka halaman, lalu pilih Tambah bookmark di menu.</string>
+    <string name="browser_no_history">Belum ada riwayat.</string>
+    <string name="browser_find">Cari di halaman</string>
+    <string name="browser_previous">Hasil sebelumnya</string>
+    <string name="browser_next">Hasil berikutnya</string>
+    <string name="browser_close_find">Tutup pencarian di halaman</string>
+    <string name="browser_desktop">Mode desktop</string>
+    <string name="browser_block_ads">Blokir iklan</string>
+    <string name="browser_engine">Mesin pencari</string>
+    <string name="browser_clear_data">Hapus riwayat, cookie, dan cache</string>
+    <string name="browser_download_link">Unduh tautan</string>
+    <string name="browser_open_new_tab">Buka di tab baru</string>
+    <string name="browser_copy_link">Salin tautan</string>
+    <string name="browser_unsupported_download">File jenis ini dibuat di dalam halaman dan belum bisa diunduh.</string>
     <plurals name="active_downloads">
         <item quantity="other">%1$d unduhan berjalan</item>
     </plurals>

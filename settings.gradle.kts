@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "idm-android"
+rootProject.name = "fluxbox"
 include(":app")

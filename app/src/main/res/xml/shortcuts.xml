@@ -5,8 +5,8 @@
         android:icon="@mipmap/ic_launcher"
         android:shortcutShortLabel="@string/shortcut_add">
         <intent
-            android:action="com.example.idm.ADD_URL"
-            android:targetClass="com.example.idm.ui.MainActivity"
-            android:targetPackage="com.example.idm" />
+            android:action="com.fluxbox.app.ADD_URL"
+            android:targetClass="com.fluxbox.app.ui.MainActivity"
+            android:targetPackage="com.fluxbox.app" />
     </shortcut>
 </shortcuts>

@@ -21,11 +21,11 @@ val releaseTag = System.getenv("GITHUB_REF_NAME")?.takeIf { it.matches(Regex("""
 val appVersion = releaseTag?.removePrefix("v") ?: "1.0.0"
 
 android {
-    namespace = "com.example.idm"
+    namespace = "com.fluxbox.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.idm"
+        applicationId = "com.fluxbox.app"
         minSdk = 26
         targetSdk = 35
         // 1.2.3 menjadi 10203 sehingga rilis baru selalu bisa menimpa yang lama.

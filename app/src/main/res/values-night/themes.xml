@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Idm" parent="android:Theme.Material.NoActionBar">
+    <style name="Theme.Fluxbox" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">#13171C</item>
     </style>
 </resources>

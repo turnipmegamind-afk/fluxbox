@@ -1,8 +1,7 @@
-# IDM for Android
+# Fluxbox
 
 Pengelola unduhan multi-koneksi. Kotlin, Jetpack Compose, tanpa server dan tanpa pelacak.
 
-> "Internet Download Manager" dan "IDM" adalah merek pihak lain (Tonec Inc.). Proyek ini tidak berafiliasi.
 > Ganti nama aplikasi sebelum mendistribusikannya secara luas.
 
 ## Fitur
@@ -11,8 +10,17 @@ Pengelola unduhan multi-koneksi. Kotlin, Jetpack Compose, tanpa server dan tanpa
 - Resume setelah jeda, aplikasi ditutup paksa, atau jaringan putus, divalidasi dengan ETag atau Last-Modified.
 - Antrean, retry dengan exponential backoff, batas kecepatan total dan per file, jadwal (jeda waktu, Wi-Fi, saat mengisi daya).
 - Header kustom (User-Agent, Referer, Cookie), verifikasi SHA-256 opsional.
-- Terima tautan dari Share, "Buka dengan", clipboard (dengan konfirmasi), `idm://add?url=...`, dan pintasan Tambah URL.
+- Terima tautan dari Share, "Buka dengan", clipboard (dengan konfirmasi), `fluxbox://add?url=...`, dan pintasan Tambah URL.
 - Kategori, pencarian, filter, urutan, buka, bagikan, hapus. Tema terang, gelap, atau ikut sistem.
+
+## Browser bawaan
+
+Ikon bola dunia di layar utama. WebView sistem dengan bar alamat di bawah, tab, bookmark, riwayat, cari di
+halaman, mode desktop, pemblokir iklan sederhana, dan pilihan mesin pencari. File yang diunduh dari halaman
+masuk ke antrean beserta Cookie, Referer, dan User-Agent setelah dikonfirmasi.
+
+Belum didukung: mode penyamaran, unduhan `blob:`/`data:` dan hasil formulir POST. Sebagian situs (misalnya
+login Google) menolak WebView.
 
 ## Arsitektur
 
@@ -48,7 +56,7 @@ Butuh JDK 17 dan Android SDK 35 (Android Studio sudah cukup).
 ## Membuat keystore
 
 ```bash
-keytool -genkeypair -v -keystore release.jks -alias idm -keyalg RSA -keysize 4096 -validity 10000
+keytool -genkeypair -v -keystore release.jks -alias fluxbox -keyalg RSA -keysize 4096 -validity 10000
 cp keystore.properties.example keystore.properties   # lalu isi kata sandinya
 ```
 
@@ -62,7 +70,7 @@ Repo > Settings > Secrets and variables > Actions.
 |---|---|
 | `ANDROID_KEYSTORE_BASE64` | hasil `base64 -w0 release.jks` (macOS: `base64 -i release.jks`) |
 | `ANDROID_KEYSTORE_PASSWORD` | kata sandi keystore |
-| `ANDROID_KEY_ALIAS` | `idm` |
+| `ANDROID_KEY_ALIAS` | `fluxbox` |
 | `ANDROID_KEY_PASSWORD` | kata sandi key |
 
 Tanpa secrets, APK ditandatangani kunci debug. Kunci debug di CI berbeda setiap build, sehingga APK baru
@@ -80,7 +88,8 @@ Format tag `vMAJOR.MINOR.PATCH` menentukan `versionName` dan `versionCode`.
 ## Privasi
 
 Tidak ada akun, analitik, atau server milik aplikasi. Aplikasi hanya terhubung ke alamat yang Anda unduh
-(termasuk tujuan redirect-nya). Riwayat dan header disimpan lokal dan tidak ikut backup.
+(termasuk tujuan redirect-nya). Browser bawaan terhubung ke situs yang Anda buka dan mesin pencari
+yang dipilih; Android System WebView mengikuti kebijakannya sendiri (misalnya Safe Browsing). Riwayat dan header disimpan lokal dan tidak ikut backup.
 
 ## Lisensi
 
