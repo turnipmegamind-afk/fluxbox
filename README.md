@@ -1,9 +1,7 @@
-# IDM for Android
+# Fluxbox
 
 Pengelola unduhan multi-koneksi. Kotlin, Jetpack Compose, tanpa server dan tanpa pelacak.
 
-> "Internet Download Manager" dan "IDM" adalah merek pihak lain (Tonec Inc.). Proyek ini tidak berafiliasi.
-> Ganti nama aplikasi sebelum mendistribusikannya secara luas.
 
 ## Fitur
 
