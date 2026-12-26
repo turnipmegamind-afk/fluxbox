@@ -13,6 +13,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
+import java.net.URI
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicLongArray
 
@@ -24,6 +25,8 @@ data class RemoteInfo(
     val lastModified: String?,
     val disposition: String?,
     val mime: String?,
+    /** Host finalUrl berbeda dari host URL asli, jadi kredensial tidak boleh ikut. */
+    val crossHost: Boolean = false,
 ) {
     /** Validator untuk If-Range. ETag lemah tidak boleh dipakai. */
     val validator: String? get() = etag?.takeUnless { it.startsWith("W/") } ?: lastModified
@@ -60,6 +63,7 @@ class DownloadEngine(
                 lastModified = response.header("Last-Modified"),
                 disposition = response.header("Content-Disposition"),
                 mime = response.header("Content-Type")?.substringBefore(';')?.trim(),
+                crossHost = !sameHost(url, response.finalUrl),
             )
         }
     }
@@ -88,6 +92,9 @@ class DownloadEngine(
         limiters: List<RateLimiter> = emptyList(),
         onCheckpoint: suspend (List<Segment>) -> Unit = {},
     ) {
+        val segmentHeaders = if (info.crossHost) {
+            headers.filterKeys { it.lowercase() !in CREDENTIAL_HEADERS }
+        } else headers
         val progress = AtomicLongArray(segments.size)
         segments.forEachIndexed { i, s -> progress.set(i, if (info.acceptsRanges) s.downloaded else 0) }
         fun snapshot() = segments.mapIndexed { i, s -> s.copy(downloaded = progress.get(i)) }
@@ -113,7 +120,7 @@ class DownloadEngine(
                     }
                 }
                 segments.indices.map { i ->
-                    async { fetchSegment(info, headers, file, segments[i], i, progress, limiters) }
+                    async { fetchSegment(info, segmentHeaders, file, segments[i], i, progress, limiters) }
                 }.awaitAll()
                 ticker.cancel()
             }
@@ -244,6 +251,12 @@ class DownloadEngine(
 
     companion object {
         private const val BUFFER = 64 * 1024
+        private val CREDENTIAL_HEADERS = setOf("cookie", "authorization")
+
+        private fun sameHost(a: String, b: String): Boolean =
+            runCatching {
+                URI(a).host?.equals(URI(b).host, ignoreCase = true) == true
+            }.getOrDefault(false)
 
         fun sha256(file: File): String {
             val digest = MessageDigest.getInstance("SHA-256")
