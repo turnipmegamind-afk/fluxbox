@@ -41,6 +41,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -377,6 +378,17 @@ private fun Menu(
 ) {
     val context = LocalContext.current
     val tab = tabs.current
+    val clearConfirmation = remember { ClearDataConfirmation() }
+    fun clearData() {
+        viewModel.clearHistory()
+        CookieManager.getInstance().removeAllCookies(null)
+        WebStorage.getInstance().deleteAllData()
+        tab.web?.clearCache(true)
+        tab.web?.clearHistory()
+        tab.canGoBack = false
+        tab.canGoForward = false
+        onClose()
+    }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
         if (tab.url.startsWith("http")) {
             val saved = bookmarks.any { it.url == tab.url }
@@ -405,16 +417,24 @@ private fun Menu(
             }) { Text(tabs.engine.label) }
         }
         HorizontalDivider()
-        MenuItem(R.string.browser_clear_data) {
-            viewModel.clearHistory()
-            CookieManager.getInstance().removeAllCookies(null)
-            WebStorage.getInstance().deleteAllData()
-            tab.web?.clearCache(true)
-            tab.web?.clearHistory()
-            tab.canGoBack = false
-            tab.canGoForward = false
-            onClose()
-        }
+        MenuItem(R.string.browser_clear_data) { clearConfirmation.request() }
+    }
+    if (clearConfirmation.pending) {
+        AlertDialog(
+            onDismissRequest = { clearConfirmation.dismiss() },
+            title = { Text(stringResource(R.string.browser_clear_data_title)) },
+            text = { Text(stringResource(R.string.browser_clear_data_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (clearConfirmation.confirm()) clearData()
+                }) { Text(stringResource(R.string.browser_clear_data_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { clearConfirmation.dismiss() }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
     }
 }
 

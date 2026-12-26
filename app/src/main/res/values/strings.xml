@@ -117,6 +117,9 @@
     <string name="browser_block_ads">Blokir iklan</string>
     <string name="browser_engine">Mesin pencari</string>
     <string name="browser_clear_data">Hapus riwayat, cookie, dan cache</string>
+    <string name="browser_clear_data_title">Hapus data browser?</string>
+    <string name="browser_clear_data_body">Yang akan dihapus: riwayat penjelajahan, cookie, data situs, dan cache. Bookmark tidak ikut terhapus.</string>
+    <string name="browser_clear_data_confirm">Hapus data</string>
     <string name="browser_download_link">Unduh tautan</string>
     <string name="browser_open_new_tab">Buka di tab baru</string>
     <string name="browser_copy_link">Salin tautan</string>
