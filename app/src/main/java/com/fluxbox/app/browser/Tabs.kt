@@ -64,7 +64,7 @@ class Tab(val id: Long, url: String, title: String = "") {
 
     val media = mutableStateListOf<String>()
     private val mediaCollector = MediaCollector()
-    private val mainHandler = Handler(Looper.getMainLooper())
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
     @Volatile private var mediaSession = 0
 
     /** Naik bila WebView harus dibuat ulang setelah proses render mati. */
