@@ -40,7 +40,7 @@ jobs:
       - name: Siapkan APK
         run: |
           mkdir dist
-          cp app/build/outputs/apk/release/app-release.apk "dist/fluxbox-${GITHUB_REF_NAME//\//-}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "dist/idm-${GITHUB_REF_NAME//\//-}.apk"
 
       - uses: actions/upload-artifact@v4
         with:

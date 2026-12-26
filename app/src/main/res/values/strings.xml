@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Fluxbox</string>
+    <string name="app_name">IDM</string>
     <string name="title_downloads">Unduhan</string>
     <string name="add_link">Tambah tautan</string>
     <string name="search">Cari</string>
@@ -25,7 +25,7 @@
     <string name="sort_name">Nama</string>
     <string name="sort_size">Ukuran</string>
     <string name="empty_title">Belum ada unduhan</string>
-    <string name="empty_body">Tekan Tambah tautan, atau bagikan tautan dari browser ke Fluxbox.</string>
+    <string name="empty_body">Tekan Tambah tautan, atau bagikan tautan dari browser ke IDM.</string>
     <string name="empty_filtered_title">Tidak ada yang cocok</string>
     <string name="empty_filtered_body">Ubah kata pencarian, tab, atau jenis file.</string>
     <string name="clipboard_title">Ada tautan di clipboard</string>
