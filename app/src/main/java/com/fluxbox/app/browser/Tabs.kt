@@ -37,6 +37,17 @@ class Tab(val id: Long, url: String, title: String = "") {
     var canGoForward by mutableStateOf(false)
     var desktop by mutableStateOf(false)
 
+    /** Halaman pembuka untuk tab popup, dipakai sebagai Referer unduhan. */
+    var openerUrl by mutableStateOf<String?>(null)
+    var shownPage by mutableStateOf(false)
+
+    fun refererForDownload(): String? {
+        val own = url.takeIf { it.startsWith("http") }
+        return if (openerUrl != null && !shownPage) openerUrl else own ?: openerUrl
+    }
+
+    fun closeAfterDownload(): Boolean = openerUrl != null && !shownPage
+
     /** Naik bila WebView harus dibuat ulang setelah proses render mati. */
     var generation by mutableIntStateOf(0)
     var web: WebView? = null
@@ -182,7 +193,13 @@ class Tabs(private val activity: Activity, private val host: BrowserHost) {
         web.webViewClient = client(tab)
         web.webChromeClient = chrome(tab)
         web.setDownloadListener { url, userAgent, disposition, mime, _ ->
-            host.download(url, userAgent, disposition, mime, tab.url.takeIf { it.startsWith("http") })
+            host.download(url, userAgent, disposition, mime, tab.refererForDownload())
+            if (tab.closeAfterDownload()) {
+                web.post {
+                    val position = list.indexOf(tab)
+                    if (position >= 0 && tab.closeAfterDownload()) close(position)
+                }
+            }
         }
         web.setOnLongClickListener {
             val hit = web.hitTestResult
@@ -223,6 +240,10 @@ class Tabs(private val activity: Activity, private val host: BrowserHost) {
             tab.canGoForward = view.canGoForward()
         }
 
+        override fun onPageCommitVisible(view: WebView, url: String) {
+            if (url.startsWith("http")) tab.shownPage = true
+        }
+
         override fun onPageFinished(view: WebView, url: String) {
             tab.canGoBack = view.canGoBack()
             tab.canGoForward = view.canGoForward()
@@ -249,8 +270,11 @@ class Tabs(private val activity: Activity, private val host: BrowserHost) {
         // Popup hanya dibuka sebagai tab bila berasal dari ketukan pengguna.
         override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
             if (!isUserGesture) return false
+            val opener = view.url?.takeIf { it.startsWith("http") }
+                ?: tab.url.takeIf { it.startsWith("http") }
             open("")
             val popup = current
+            popup.openerUrl = opener
             // WebView popup tidak boleh pernah memuat apa pun sebelum diserahkan.
             val web = webView(popup)
             popup.url = "about:blank"
