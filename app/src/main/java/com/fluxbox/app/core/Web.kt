@@ -1,5 +1,6 @@
 package com.fluxbox.app.core
 
+import java.net.URLDecoder
 import java.net.URLEncoder
 
 enum class SearchEngine(val label: String, private val template: String) {
@@ -43,6 +44,18 @@ object AdBlock {
             if ('.' !in name) return false
             name = name.substringAfter('.')
         }
+    }
+}
+
+object IntentUrl {
+    private const val KEY = "S.browser_fallback_url="
+
+    fun fallbackUrl(raw: String?): String? {
+        val fragment = raw?.substringAfter('#', "") ?: return null
+        if (!fragment.startsWith("Intent;")) return null
+        val encoded = fragment.split(';').firstOrNull { it.startsWith(KEY) }?.removePrefix(KEY) ?: return null
+        val url = runCatching { URLDecoder.decode(encoded.replace("+", "%2B"), "UTF-8") }.getOrNull() ?: return null
+        return url.takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) }
     }
 }
 

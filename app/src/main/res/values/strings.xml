@@ -126,6 +126,7 @@
     <string name="browser_error_title">Halaman tidak bisa dimuat</string>
     <string name="browser_error_network">Periksa koneksi internet atau alamat halaman, lalu coba lagi.</string>
     <string name="browser_error_ssl">Sambungan aman ke situs ini gagal. Sertifikat situs tidak bisa dipercaya, jadi halaman tidak dibuka.</string>
+    <string name="browser_intent_unsupported">Tautan ini membutuhkan aplikasi lain dan tidak bisa dibuka di browser.</string>
     <string name="browser_unsupported_download">File jenis ini dibuat di dalam halaman dan belum bisa diunduh.</string>
     <plurals name="active_downloads">
         <item quantity="other">%1$d unduhan berjalan</item>

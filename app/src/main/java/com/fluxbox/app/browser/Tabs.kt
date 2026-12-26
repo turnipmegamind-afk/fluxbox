@@ -9,6 +9,7 @@ import android.net.Uri
 import android.net.http.SslError
 import android.os.Message
 import android.view.View
+import android.widget.Toast
 import android.webkit.CookieManager
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.SslErrorHandler
@@ -25,8 +26,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.fluxbox.app.R
 import com.fluxbox.app.core.Address
 import com.fluxbox.app.core.AdBlock
+import com.fluxbox.app.core.IntentUrl
 import com.fluxbox.app.core.SearchEngine
 import com.fluxbox.app.core.desktopUserAgent
 import org.json.JSONArray
@@ -239,6 +242,15 @@ class Tabs(private val activity: Activity, private val host: BrowserHost) {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val scheme = request.url.scheme?.lowercase()
             if (scheme == "http" || scheme == "https" || scheme == "about") return false
+            if (scheme == "intent") {
+                val fallback = IntentUrl.fallbackUrl(request.url.toString())
+                if (fallback != null) {
+                    view.loadUrl(fallback)
+                } else {
+                    Toast.makeText(activity, R.string.browser_intent_unsupported, Toast.LENGTH_LONG).show()
+                }
+                return true
+            }
             if (request.hasGesture() && scheme in listOf("mailto", "tel", "sms", "market")) {
                 runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, request.url)) }
             }

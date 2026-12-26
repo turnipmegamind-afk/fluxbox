@@ -29,6 +29,30 @@ class WebTest {
         assertFalse(AdBlock.isBlocked(null))
     }
 
+    @Test fun extractsHttpFallbackFromIntentUrl() {
+        val intent = "intent://example.com/path#Intent;scheme=https;package=com.example;" +
+            "S.browser_fallback_url=https%3A%2F%2Ffallback.example%2Ffile%3Fa%3D1%26b%3D2;end"
+        assertEquals("https://fallback.example/file?a=1&b=2", IntentUrl.fallbackUrl(intent))
+        assertEquals(
+            "https://plain.example/x",
+            IntentUrl.fallbackUrl("intent://x#Intent;scheme=https;S.browser_fallback_url=https://plain.example/x;end"),
+        )
+        assertEquals(
+            "https://plus.example/?q=a+b",
+            IntentUrl.fallbackUrl("intent://x#Intent;S.browser_fallback_url=https%3A%2F%2Fplus.example%2F%3Fq%3Da%2Bb;end"),
+        )
+    }
+
+    @Test fun rejectsMissingOrUnsafeIntentFallback() {
+        assertEquals(null, IntentUrl.fallbackUrl(null))
+        assertEquals(null, IntentUrl.fallbackUrl("intent://example.com#Intent;scheme=https;end"))
+        assertEquals(null, IntentUrl.fallbackUrl("https://example.com"))
+        assertEquals(
+            null,
+            IntentUrl.fallbackUrl("intent://x#Intent;S.browser_fallback_url=javascript%3Aalert(1);end"),
+        )
+    }
+
     @Test fun buildsDesktopUserAgent() {
         val mobile = "Mozilla/5.0 (Linux; Android 14; Pixel; wv) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36"
         assertEquals(
