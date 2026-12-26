@@ -6,12 +6,15 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.net.http.SslError
 import android.os.Message
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.RenderProcessGoneDetail
+import android.webkit.SslErrorHandler
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
@@ -29,6 +32,8 @@ import com.fluxbox.app.core.desktopUserAgent
 import org.json.JSONArray
 import java.io.ByteArrayInputStream
 
+enum class PageError { NETWORK, SSL }
+
 class Tab(val id: Long, url: String, title: String = "") {
     var url by mutableStateOf(url)
     var title by mutableStateOf(title)
@@ -36,6 +41,7 @@ class Tab(val id: Long, url: String, title: String = "") {
     var canGoBack by mutableStateOf(false)
     var canGoForward by mutableStateOf(false)
     var desktop by mutableStateOf(false)
+    var error by mutableStateOf<PageError?>(null)
 
     /** Halaman pembuka untuk tab popup, dipakai sebagai Referer unduhan. */
     var openerUrl by mutableStateOf<String?>(null)
@@ -150,6 +156,7 @@ class Tabs(private val activity: Activity, private val host: BrowserHost) {
         val tab = current
         tab.url = url
         tab.title = ""
+        tab.error = null
         tab.web?.loadUrl(url)
         save()
     }
@@ -159,6 +166,7 @@ class Tabs(private val activity: Activity, private val host: BrowserHost) {
         destroy(tab)
         tab.url = ""
         tab.title = ""
+        tab.error = null
         tab.progress = 100
         tab.canGoBack = false
         tab.canGoForward = false
@@ -245,6 +253,16 @@ class Tabs(private val activity: Activity, private val host: BrowserHost) {
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
             tab.url = url
             tab.title = ""
+            tab.error = null
+        }
+
+        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+            if (request.isForMainFrame) tab.error = PageError.NETWORK
+        }
+
+        override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
+            handler.cancel()
+            tab.error = PageError.SSL
         }
 
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {

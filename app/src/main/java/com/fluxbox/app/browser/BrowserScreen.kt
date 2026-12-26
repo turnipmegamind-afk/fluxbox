@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -108,6 +109,12 @@ fun BrowserScreen(tabs: Tabs, viewModel: BrowserViewModel, linkUrl: String?, onL
                 } else {
                     key(tab.id, tab.generation) { Web(tabs, tab) }
                 }
+                tab.error?.let { error ->
+                    ErrorPage(error) {
+                        tab.error = null
+                        tab.web?.reload()
+                    }
+                }
             }
             if (tab.progress < 100) {
                 LinearProgressIndicator(progress = { tab.progress / 100f }, Modifier.fillMaxWidth().height(2.dp))
@@ -158,6 +165,26 @@ fun BrowserScreen(tabs: Tabs, viewModel: BrowserViewModel, linkUrl: String?, onL
             MenuItem(R.string.browser_open_new_tab) { onLink(LinkAction.NEW_TAB) }
             MenuItem(R.string.browser_copy_link) { onLink(LinkAction.COPY) }
             Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun ErrorPage(error: PageError, onRetry: () -> Unit) {
+    Surface(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.fillMaxSize().padding(32.dp),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(stringResource(R.string.browser_error_title), style = MaterialTheme.typography.titleLarge)
+            Spacer(Modifier.height(12.dp))
+            Text(
+                stringResource(if (error == PageError.SSL) R.string.browser_error_ssl else R.string.browser_error_network),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(24.dp))
+            Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
         }
     }
 }
