@@ -1,5 +1,6 @@
 package com.fluxbox.app.core
 
+import java.net.URI
 import java.net.URLDecoder
 import java.net.URLEncoder
 
@@ -45,6 +46,36 @@ object AdBlock {
             name = name.substringAfter('.')
         }
     }
+}
+
+object MediaDetector {
+    private val extensions = setOf("mp4", "mkv", "webm", "mp3", "m4a", "pdf", "zip", "apk")
+    private val excludedHosts = listOf("youtube.com", "youtu.be", "googlevideo.com")
+
+    fun isDownloadable(raw: String): Boolean {
+        val uri = runCatching { URI(raw) }.getOrNull() ?: return false
+        val scheme = uri.scheme?.lowercase() ?: return false
+        if (scheme != "http" && scheme != "https") return false
+        val host = uri.host?.lowercase() ?: return false
+        if (excludedHosts.any { host == it || host.endsWith(".$it") }) return false
+        val path = uri.path?.lowercase() ?: return false
+        return path.substringAfterLast('.', "") in extensions
+    }
+}
+
+class MediaCollector {
+    private val items = LinkedHashSet<String>()
+    private val lock = Any()
+
+    fun offer(raw: String): Boolean = synchronized(lock) {
+        MediaDetector.isDownloadable(raw) && items.add(raw)
+    }
+
+    fun clear() = synchronized(lock) { items.clear() }
+
+    fun count(): Int = synchronized(lock) { items.size }
+
+    fun snapshot(): List<String> = synchronized(lock) { items.toList() }
 }
 
 object IntentUrl {

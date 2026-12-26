@@ -7,6 +7,8 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import android.net.http.SslError
+import android.os.Handler
+import android.os.Looper
 import android.os.Message
 import android.view.View
 import android.widget.Toast
@@ -30,6 +32,7 @@ import com.fluxbox.app.R
 import com.fluxbox.app.core.Address
 import com.fluxbox.app.core.AdBlock
 import com.fluxbox.app.core.IntentUrl
+import com.fluxbox.app.core.MediaCollector
 import com.fluxbox.app.core.SearchEngine
 import com.fluxbox.app.core.desktopUserAgent
 import org.json.JSONArray
@@ -58,9 +61,33 @@ class Tab(val id: Long, url: String, title: String = "") {
 
     fun closeAfterDownload(): Boolean = openerUrl != null && !shownPage
 
+    val media = mutableStateListOf<String>()
+    private val mediaCollector = MediaCollector()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    @Volatile private var mediaSession = 0
+
     /** Naik bila WebView harus dibuat ulang setelah proses render mati. */
     var generation by mutableIntStateOf(0)
     var web: WebView? = null
+
+    fun resetMedia() {
+        mediaSession++
+        mediaCollector.clear()
+        media.clear()
+    }
+
+    // Dipanggil dari shouldInterceptRequest yang berjalan di thread latar.
+    fun offerMedia(url: String) {
+        val session = mediaSession
+        if (!mediaCollector.offer(url)) return
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            if (session == mediaSession && url !in media) media.add(url)
+        } else {
+            mainHandler.post {
+                if (session == mediaSession && url !in media) media.add(url)
+            }
+        }
+    }
 }
 
 /** Hal yang hanya bisa dikerjakan Activity. */
@@ -170,6 +197,7 @@ class Tabs(private val activity: Activity, private val host: BrowserHost) {
         tab.url = ""
         tab.title = ""
         tab.error = null
+        tab.resetMedia()
         tab.progress = 100
         tab.canGoBack = false
         tab.canGoForward = false
@@ -220,6 +248,7 @@ class Tabs(private val activity: Activity, private val host: BrowserHost) {
         web.webViewClient = client(tab)
         web.webChromeClient = chrome(tab)
         web.setDownloadListener { url, userAgent, disposition, mime, _ ->
+            tab.offerMedia(url)
             host.download(url, userAgent, disposition, mime, tab.refererForDownload())
             if (tab.closeAfterDownload()) {
                 web.post { if (tab.closeAfterDownload()) closePopup(tab) }
@@ -258,11 +287,13 @@ class Tabs(private val activity: Activity, private val host: BrowserHost) {
         }
 
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+            tab.offerMedia(request.url.toString())
             if (!blockFlag || request.isForMainFrame || !AdBlock.isBlocked(request.url.host)) return null
             return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
         }
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+            tab.resetMedia()
             tab.url = url
             tab.title = ""
             tab.error = null
@@ -296,6 +327,7 @@ class Tabs(private val activity: Activity, private val host: BrowserHost) {
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
             destroy(tab)
+            tab.resetMedia()
             tab.generation++
             return true
         }

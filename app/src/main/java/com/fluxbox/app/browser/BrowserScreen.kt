@@ -40,8 +40,11 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -84,10 +87,16 @@ import com.fluxbox.app.ui.MainActivity
 
 enum class LinkAction { NEW_TAB, DOWNLOAD, COPY, DISMISS }
 
-private enum class Panel { NONE, MENU, TABS, BOOKMARKS, HISTORY }
+private enum class Panel { NONE, MENU, TABS, BOOKMARKS, HISTORY, MEDIA }
 
 @Composable
-fun BrowserScreen(tabs: Tabs, viewModel: BrowserViewModel, linkUrl: String?, onLink: (LinkAction) -> Unit) {
+fun BrowserScreen(
+    tabs: Tabs,
+    viewModel: BrowserViewModel,
+    linkUrl: String?,
+    onLink: (LinkAction) -> Unit,
+    onMediaDownload: (String) -> Unit,
+) {
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
     var panel by rememberSaveable { mutableStateOf(Panel.NONE) }
     var finding by rememberSaveable { mutableStateOf(false) }
@@ -148,6 +157,10 @@ fun BrowserScreen(tabs: Tabs, viewModel: BrowserViewModel, linkUrl: String?, onL
                         onOpen = { tabs.load(it); close() },
                         onDelete = { viewModel.delete(it) },
                     )
+                }
+                Panel.MEDIA -> MediaList(tab.media) { url ->
+                    onMediaDownload(url)
+                    close()
                 }
                 Panel.NONE -> Unit
             }
@@ -274,6 +287,13 @@ private fun Toolbar(tabs: Tabs, tab: Tab, onPanel: (Panel) -> Unit) {
                 Text("${tabs.list.size}", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
             }
         }
+        if (tab.media.isNotEmpty()) {
+            IconButton(onClick = { onPanel(Panel.MEDIA) }) {
+                BadgedBox(badge = { Badge { Text("${tab.media.size}") } }) {
+                    Icon(Icons.Default.PlayArrow, stringResource(R.string.browser_media))
+                }
+            }
+        }
         IconButton(onClick = { context.startActivity(Intent(context, MainActivity::class.java)) }) {
             Icon(Icons.Default.Download, stringResource(R.string.title_downloads))
         }
@@ -320,6 +340,29 @@ private fun FindBar(tab: Tab, onClose: () -> Unit) {
             Icon(Icons.Default.KeyboardArrowDown, stringResource(R.string.browser_next))
         }
         IconButton(onClick = onClose) { Icon(Icons.Default.Close, stringResource(R.string.browser_close_find)) }
+    }
+}
+
+@Composable
+private fun MediaList(media: List<String>, onSelect: (String) -> Unit) {
+    LazyColumn(Modifier.fillMaxWidth()) {
+        item {
+            Text(
+                stringResource(R.string.browser_media_title),
+                style = MaterialTheme.typography.headlineMedium,
+                modifier = Modifier.padding(16.dp),
+            )
+        }
+        itemsIndexed(media, key = { _, url -> url }) { _, url ->
+            Row(
+                Modifier.fillMaxWidth().clickable { onSelect(url) }.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(url, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+            }
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+        }
+        item { Spacer(Modifier.height(24.dp)) }
     }
 }
 

@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.Executors
 
 class WebTest {
     private fun resolve(text: String) = Address.resolve(text, SearchEngine.DUCKDUCKGO)
@@ -51,6 +52,39 @@ class WebTest {
             null,
             IntentUrl.fallbackUrl("intent://x#Intent;S.browser_fallback_url=javascript%3Aalert(1);end"),
         )
+    }
+
+    @Test fun detectsDirectDownloadableFilesOnly() {
+        assertTrue(MediaDetector.isDownloadable("https://cdn.example/video.MP4?token=1"))
+        assertTrue(MediaDetector.isDownloadable("https://cdn.example/movie.mkv"))
+        assertTrue(MediaDetector.isDownloadable("https://cdn.example/clip.webm#t=10"))
+        assertTrue(MediaDetector.isDownloadable("https://cdn.example/song.mp3"))
+        assertTrue(MediaDetector.isDownloadable("https://cdn.example/voice.m4a"))
+        assertTrue(MediaDetector.isDownloadable("https://cdn.example/book.pdf"))
+        assertTrue(MediaDetector.isDownloadable("https://cdn.example/archive.zip"))
+        assertTrue(MediaDetector.isDownloadable("https://cdn.example/app.apk"))
+        assertFalse(MediaDetector.isDownloadable("https://cdn.example/live.m3u8"))
+        assertFalse(MediaDetector.isDownloadable("https://cdn.example/manifest.mpd"))
+        assertFalse(MediaDetector.isDownloadable("https://cdn.example/page.html"))
+        assertFalse(MediaDetector.isDownloadable("https://www.youtube.com/file.mp4"))
+        assertFalse(MediaDetector.isDownloadable("https://rr1---sn.googlevideo.com/file.mp4"))
+        assertFalse(MediaDetector.isDownloadable("file:///sdcard/a.mp4"))
+    }
+
+    @Test fun mediaCollectorIsThreadSafeAndDeduplicated() {
+        val collector = MediaCollector()
+        val pool = Executors.newFixedThreadPool(4)
+        val jobs = (1..100).flatMap { i ->
+            listOf("https://cdn.example/v$i.mp4", "https://cdn.example/v$i.mp4").map { url ->
+                pool.submit { collector.offer(url) }
+            }
+        }
+        jobs.forEach { it.get() }
+        pool.shutdown()
+        assertEquals(100, collector.count())
+        assertEquals(100, collector.snapshot().distinct().size)
+        collector.clear()
+        assertEquals(0, collector.count())
     }
 
     @Test fun buildsDesktopUserAgent() {

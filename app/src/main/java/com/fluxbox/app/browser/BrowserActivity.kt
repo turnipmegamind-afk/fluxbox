@@ -61,7 +61,7 @@ class BrowserActivity : ComponentActivity(), BrowserHost {
             val settings by downloads.settings.collectAsStateWithLifecycle()
             val draft by downloads.draft.collectAsStateWithLifecycle()
             FluxboxTheme(settings.theme) {
-                BrowserScreen(tabs, browser, linkUrl, ::onLinkAction)
+                BrowserScreen(tabs, browser, linkUrl, ::onLinkAction, ::downloadMedia)
                 draft?.let { AddSheet(it, downloads::setDraft, downloads::submit) }
             }
         }
@@ -104,6 +104,11 @@ class BrowserActivity : ComponentActivity(), BrowserHost {
 
     override fun linkMenu(url: String) {
         linkUrl = url
+    }
+
+    private fun downloadMedia(url: String) {
+        val tab = tabs.current
+        download(url, tab.web?.settings?.userAgentString.orEmpty(), null, null, tab.refererForDownload())
     }
 
     private fun onLinkAction(action: LinkAction) {
