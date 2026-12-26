@@ -28,4 +28,11 @@ class BrowserTabTest {
         assertEquals("https://site.example/file.zip", tab.refererForDownload())
         assertFalse(tab.closeAfterDownload())
     }
+
+    @Test fun popupCloseSelectsOpenerTabByIdNotByPosition() {
+        assertEquals(0, TabSelection.openerIndex(listOf(10L, 20L), 10L))
+        assertEquals(2, TabSelection.openerIndex(listOf(10L, 20L, 30L), 30L))
+        assertNull(TabSelection.openerIndex(listOf(10L, 20L), 99L))
+        assertNull(TabSelection.openerIndex(listOf(10L, 20L), null))
+    }
 }

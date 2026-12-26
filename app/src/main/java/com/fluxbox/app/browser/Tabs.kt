@@ -39,6 +39,7 @@ class Tab(val id: Long, url: String, title: String = "") {
 
     /** Halaman pembuka untuk tab popup, dipakai sebagai Referer unduhan. */
     var openerUrl by mutableStateOf<String?>(null)
+    var openerTabId: Long? = null
     var shownPage by mutableStateOf(false)
 
     fun refererForDownload(): String? {
@@ -128,6 +129,21 @@ class Tabs(private val activity: Activity, private val host: BrowserHost) {
         save()
     }
 
+    private fun closePopup(tab: Tab) {
+        val position = list.indexOf(tab)
+        if (position < 0) return
+        val wasCurrent = position == index
+        val openerId = tab.openerTabId
+        close(position)
+        if (wasCurrent) {
+            val target = TabSelection.openerIndex(list.map { it.id }, openerId)
+            if (target != null) {
+                index = target
+                save()
+            }
+        }
+    }
+
     fun load(input: String) {
         val url = Address.resolve(input, engine)
         if (url.isEmpty()) return
@@ -195,10 +211,7 @@ class Tabs(private val activity: Activity, private val host: BrowserHost) {
         web.setDownloadListener { url, userAgent, disposition, mime, _ ->
             host.download(url, userAgent, disposition, mime, tab.refererForDownload())
             if (tab.closeAfterDownload()) {
-                web.post {
-                    val position = list.indexOf(tab)
-                    if (position >= 0 && tab.closeAfterDownload()) close(position)
-                }
+                web.post { if (tab.closeAfterDownload()) closePopup(tab) }
             }
         }
         web.setOnLongClickListener {
@@ -275,6 +288,7 @@ class Tabs(private val activity: Activity, private val host: BrowserHost) {
             open("")
             val popup = current
             popup.openerUrl = opener
+            popup.openerTabId = tab.id
             // WebView popup tidak boleh pernah memuat apa pun sebelum diserahkan.
             val web = webView(popup)
             popup.url = "about:blank"
