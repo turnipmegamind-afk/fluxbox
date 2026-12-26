@@ -1,6 +1,7 @@
 package com.fluxbox.app.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -103,5 +104,19 @@ class CoreLogicTest {
         policy.reset()
         assertTrue(!policy.singleStream)
         assertEquals(RemoteChangeAction.RETRY_FROM_ZERO, policy.onRemoteChanged())
+    }
+
+    @Test fun diskBudgetCountsFinalCopyOnlyOnSameVolume() {
+        assertEquals(300L, StorageBudget.neededBytes(total = 200, missing = 100, copyOnSameVolume = true))
+        assertEquals(100L, StorageBudget.neededBytes(total = 200, missing = 100, copyOnSameVolume = false))
+        assertEquals(0L, StorageBudget.neededBytes(total = -1, missing = -1, copyOnSameVolume = true))
+        assertEquals(0L, StorageBudget.neededBytes(total = 0, missing = 0, copyOnSameVolume = true))
+    }
+
+    @Test fun destinationTreeOnPrimaryStorageSharesVolume() {
+        assertTrue(StorageBudget.sameVolumeAsPart(null))
+        assertTrue(StorageBudget.sameVolumeAsPart("content://com.android.externalstorage.documents/tree/primary%3ADownload"))
+        assertFalse(StorageBudget.sameVolumeAsPart("content://com.android.externalstorage.documents/tree/1234-5678%3ADownload"))
+        assertFalse(StorageBudget.sameVolumeAsPart("content://com.google.android.apps.docs.storage/tree/abc"))
     }
 }

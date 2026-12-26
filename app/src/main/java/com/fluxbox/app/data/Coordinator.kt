@@ -11,6 +11,7 @@ import com.fluxbox.app.core.HttpStatusException
 import com.fluxbox.app.core.RateLimiter
 import com.fluxbox.app.core.RemoteChangeAction
 import com.fluxbox.app.core.RemoteChangePolicy
+import com.fluxbox.app.core.StorageBudget
 import com.fluxbox.app.core.RemoteChangedException
 import com.fluxbox.app.core.ResumeState
 import com.fluxbox.app.core.StorageException
@@ -181,8 +182,14 @@ class Coordinator @Inject constructor(
         dao.setRemoteInfo(id, name, info.mime, info.total, info.etag, info.lastModified)
         dao.saveSegments(id, segments)
 
+        val tree = settingsRepository.settings.first().treeUri
         val missing = info.total - segments.sumOf { it.downloaded }
-        if (info.total > 0 && missing > files.usableSpace()) throw StorageException(IOException("ENOSPC"))
+        val needed = StorageBudget.neededBytes(
+            total = info.total,
+            missing = missing,
+            copyOnSameVolume = StorageBudget.sameVolumeAsPart(tree),
+        )
+        if (needed > files.usableSpace()) throw StorageException(IOException("ENOSPC"))
 
         var lastBytes = segments.sumOf { it.downloaded }
         var lastTime = System.nanoTime()
@@ -210,7 +217,6 @@ class Coordinator @Inject constructor(
             dao.clearSegments(id)
             throw IOException(context.getString(R.string.error_checksum))
         }
-        val tree = settingsRepository.settings.first().treeUri
         val exported = files.export(part, name, info.mime, tree)
         remoteChanges.remove(id)
         dao.complete(id, System.currentTimeMillis(), exported.uri, exported.fileName, sha, size)
