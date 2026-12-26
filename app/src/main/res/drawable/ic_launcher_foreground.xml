@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tiga segmen yang terisi tidak sama, seperti bilah unduhan di dalam aplikasi. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#3A4654" android:pathData="M32,38h44v8h-44z M32,50h44v8h-44z M32,62h44v8h-44z" />
+    <path android:fillColor="#8AAEFF" android:pathData="M32,38h44v8h-44z M32,50h30v8h-30z M32,62h17v8h-17z" />
+</vector>

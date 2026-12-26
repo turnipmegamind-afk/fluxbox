@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="add_url"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_add">
+        <intent
+            android:action="com.example.idm.ADD_URL"
+            android:targetClass="com.example.idm.ui.MainActivity"
+            android:targetPackage="com.example.idm" />
+    </shortcut>
+</shortcuts>
