@@ -152,17 +152,8 @@ class Coordinator @Inject constructor(
                 }
             }
         } catch (e: Exception) {
-            val policy = remoteChanges.remove(id)
-            if (policy?.singleStream == true) {
-                dao.clearSegments(id)
-                files.partFile(id).delete()
-                dao.move(
-                    id, DownloadStatus.RUNNING, DownloadStatus.FAILED,
-                    context.getString(R.string.error_server_changed),
-                )
-            } else {
-                dao.move(id, DownloadStatus.RUNNING, DownloadStatus.FAILED, describe(e))
-            }
+            remoteChanges.remove(id)
+            dao.move(id, DownloadStatus.RUNNING, DownloadStatus.FAILED, describe(e))
         }
     }
 
